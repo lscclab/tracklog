@@ -1101,20 +1101,23 @@
                         if(!app.data.issues) app.data.issues = [];
 
                         let seqId;
+                        let issueClient = app.state.currentClient; // 預設為當前專案
+
                         if (id) {
                             const existing = app.data.issues.find(i => i.id === id);
                             if (existing) {
                                 seqId = existing.seqId;
+                                issueClient = existing.client; // 確保原本的專案不會被覆寫
                             } else {
-                                seqId = (app.data.issues.filter(i=>i.client===app.state.currentClient).length+1);
+                                seqId = (app.data.issues.filter(i=>i.client===issueClient).length+1);
                             }
                         } else {
-                            seqId = (app.data.issues.filter(i=>i.client===app.state.currentClient).length+1);
+                            seqId = (app.data.issues.filter(i=>i.client===issueClient).length+1);
                         }
 
                         const newData = {
                             id: id || app.utils.uuid(),
-                            client: app.state.currentClient,
+                            client: issueClient, // 修復：套用正確的專案來源
                             seqId: seqId,
                             title: document.getElementById('field-title').value,
                             originator: originators,
@@ -1160,6 +1163,13 @@
                 },
                 editIssue: function(id) {
                     const i = app.data.issues.find(x=>x.id===id); if(!i) return;
+                    
+                    // 修復：切換當下專案 Context 到該議題所屬的專案
+                    if (app.state.currentClient !== i.client) {
+                        app.state.currentClient = i.client;
+                        document.getElementById('workspace-client-name').innerText = i.client;
+                    }
+
                     document.getElementById('edit-issue-id').value = i.id;
                     document.getElementById('editor-title').innerText = `${app.t('edit')} #${i.seqId}`;
                     document.getElementById('field-client-display').value = i.client;
